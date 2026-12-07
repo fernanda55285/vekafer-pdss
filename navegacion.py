@@ -49,8 +49,6 @@ def ventana_principal(
          lambda: vista_pedidos(page, usuario)),
         (ft.Icons.INSIGHTS,         "Toma de decisiones", "ver_toma_decisiones",
          lambda: vista_decisiones(page, usuario)),
-        (ft.Icons.SETTINGS,         "Configuración",  "ver_configuracion",
-         lambda: _placeholder("Configuración", "Administrador")),
     ]
 
     visibles = [m for m in menu_items if permisos.get(m[2], False)]
