@@ -1,4 +1,26 @@
-flet>=0.27.0
-pymysql>=1.1.1
-python-dotenv>=1.0.1
-cryptography>=44.0.0
+# ---------- Núcleo UI ----------
+flet>=1.1.3,<2.0             # UI (APIs de Flet 1.x)
+
+# ---------- Base de datos ----------
+pymysql>=1.1.1               # driver MySQL puro Python (funciona en Render)
+python-dotenv>=1.0.1         # cargar .env
+cryptography>=44.0.0         # requerido por PyMySQL con auth caching_sha2
+
+# ---------- Fase 4 · Toma de decisiones ----------
+numpy>=2.1
+pandas>=2.2
+scipy>=1.14
+
+# ---------- Fase 5 · Dashboard ----------
+requests>=2.32               # APIs públicas / dataset remoto
+matplotlib>=3.9              # gráficas que se incrustan como imagen
+plotly>=5.24                 # opcional, visualizaciones interactivas
+
+# ---------- Reportes PDF / Excel ----------
+reportlab>=4.2               # PDF
+openpyxl>=3.1                # Excel (.xlsx)
+
+# ---------- Deploy Render + keep-alive ----------
+flask>=3.0                   # mini servidor /health para keep-alive
+gunicorn>=23.0               # WSGI en Render
+apscheduler>=3.10            # scheduler para el bot keep-alive
