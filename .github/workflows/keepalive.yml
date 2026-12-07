@@ -1,0 +1,45 @@
+# Keep-alive gratis para Vekafer PDSS vía GitHub Actions.
+#
+# Cómo activarlo:
+#   1. Haz push de este archivo a tu repo (debe estar en main).
+#   2. Ve a Settings → Secrets and variables → Actions → New repository secret
+#      · Nombre: KEEPALIVE_URL
+#      · Valor : https://vekafer-pdss.onrender.com
+#   3. Ve a Actions → "Vekafer keep-alive" → Run workflow para probar.
+#   4. A partir de ahí corre solo cada 10 minutos.
+#
+# Nota: GitHub Actions no garantiza ejecución exacta al minuto (puede tardar
+# 5-15 min en arrancar), pero con un cron de */10 es suficiente para que
+# Render no duerma (umbral: 15 min sin tráfico).
+
+name: Vekafer keep-alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"        # cada 10 minutos
+  workflow_dispatch:              # botón manual en la UI de Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Render deployment
+        env:
+          KEEPALIVE_URL: ${{ secrets.KEEPALIVE_URL }}
+        run: |
+          if [ -z "$KEEPALIVE_URL" ]; then
+            echo "::error::KEEPALIVE_URL no está definida en Secrets."
+            exit 1
+          fi
+          echo "Pinging $KEEPALIVE_URL ..."
+          code=$(curl -s -o /tmp/body -w "%{http_code}" \
+                      --max-time 60 \
+                      -H "User-Agent: VekaferKeepAlive-GHA/1.0" \
+                      "$KEEPALIVE_URL")
+          echo "HTTP $code"
+          head -c 300 /tmp/body || true
+          # Acepta 200-399 como OK; 4xx y 5xx son problemas
+          if [ "$code" -ge 400 ]; then
+            exit 1
+          fi

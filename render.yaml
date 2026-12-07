@@ -1,0 +1,58 @@
+# Vekafer PDSS — manifiesto para Render (Infrastructure as Code)
+#
+# Cómo usar:
+#   1. Haz push de este archivo a tu repo de GitHub.
+#   2. En Render → New + → Blueprint → selecciona el repo.
+#   3. Render lee este archivo, crea el servicio web y te pide que
+#      definas las variables marcadas con sync: false (credenciales BD).
+#   4. Al aceptar, construye y despliega automáticamente.
+#
+# Documentación: https://render.com/docs/blueprint-spec
+
+services:
+  # --- Servicio web (la app Flet) ---
+  - type: web
+    name: vekafer-pdss
+    runtime: python
+    plan: free                        # 512 MB RAM, duerme a los 15 min
+    region: oregon                    # cambia a frankfurt/singapore si prefieres
+    buildCommand: pip install -r requirements.txt
+    startCommand: python health.py
+    healthCheckPath: /                # Render usa esto como liveness probe
+    autoDeploy: true                  # redeploy en cada push a main
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.7
+      - key: HOST
+        value: 0.0.0.0
+
+      # Credenciales MySQL — definirlas en el panel de Render
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_SSL
+        value: "true"                 # Railway/Aiven requieren SSL
+
+  # --- (Opcional) Keep-alive como Background Worker ---
+  # Descomenta este bloque si NO vas a usar UptimeRobot/GitHub Actions.
+  # Render permite SOLO un servicio Web gratis por cuenta — este worker
+  # consumiría horas del plan free igualmente.
+  #
+  # - type: worker
+  #   name: vekafer-keepalive
+  #   runtime: python
+  #   plan: free
+  #   buildCommand: pip install -r requirements.txt
+  #   startCommand: python keepalive.py
+  #   envVars:
+  #     - key: KEEPALIVE_URL
+  #       value: https://vekafer-pdss.onrender.com
+  #     - key: KEEPALIVE_INTERVAL_MIN
+  #       value: "10"

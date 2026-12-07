@@ -1,4 +1,26 @@
+# Credenciales
 .env
+.env.local
+.env.*.local
+
+# Python
 .venv/
 __pycache__/
 *.pyc
+*.pyo
+
+# VS Code / IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Artefactos generados (se recrean solos)
+reports_out/*
+!reports_out/.gitkeep
+data_arff/*.arff
+weka_models/*.model
+
+# Build
+build/
+dist/
+*.egg-info/
