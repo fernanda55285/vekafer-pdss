@@ -5,13 +5,24 @@ import numpy as np
 
 from components.mpl_helper import fig_to_flet_image, set_vekafer_style
 from decisiones import eoq as mod_eoq
+from decisiones import ia_predictor as mod_ia
 from decisiones import pearson as mod_pear
 from decisiones import topsis as mod_top
 
 set_vekafer_style()
 
-# Pearson
 
+def _mostrar_alerta(page: ft.Page, mensaje: str) -> None:
+    sb = ft.SnackBar(
+        content=ft.Text(mensaje),
+        bgcolor=ft.Colors.RED_700,
+        open=True,
+    )
+    page.overlay.append(sb)
+    page.update()
+
+
+# Pearson
 def _tab_pearson(page: ft.Page) -> ft.Control:
     dd_preset = ft.Dropdown(
         label="Análisis",
@@ -29,15 +40,13 @@ def _tab_pearson(page: ft.Page) -> ft.Control:
         try:
             res = mod_pear.PRESETS[key]()
         except Exception as err:
-            page.open(ft.SnackBar(content=ft.Text(f"Error: {err}"),
-                                  bgcolor=ft.Colors.RED_700))
+            _mostrar_alerta(page, f"Error: {err}")
             return
 
         lbl_r.value = f"r = {res.r:.3f}" if np.isfinite(res.r) else "r = N/D"
         lbl_p.value = f"p = {res.p:.4f}" if np.isfinite(res.p) else "p = N/D"
         lbl_interp.value = res.interpretacion
 
-        # Gráfica scatter + línea de regresión
         import matplotlib.pyplot as plt
         fig, ax = plt.subplots(figsize=(6.4, 3.8))
         if len(res.x) > 0:
@@ -60,7 +69,7 @@ def _tab_pearson(page: ft.Page) -> ft.Control:
         page.update()
 
     btn_calcular = ft.FilledButton("Calcular", icon=ft.Icons.PLAY_ARROW,
-                                    on_click=ejecutar)
+                                   on_click=ejecutar)
 
     return ft.Container(
         padding=16,
@@ -73,10 +82,9 @@ def _tab_pearson(page: ft.Page) -> ft.Control:
         ]),
     )
 
-#TOPSIS
-def _tab_topsis(page: ft.Page) -> ft.Control:
-    nombres = [n for n, _t in mod_top.CRITERIOS]
 
+# TOPSIS
+def _tab_topsis(page: ft.Page) -> ft.Control:
     sliders: list[ft.Slider] = []
     labels_sliders: list[ft.Text] = []
     filas_sliders: list[ft.Control] = []
@@ -120,8 +128,7 @@ def _tab_topsis(page: ft.Page) -> ft.Control:
         try:
             res = mod_top.calcular(pesos)
         except Exception as err:
-            page.open(ft.SnackBar(content=ft.Text(f"Error: {err}"),
-                                  bgcolor=ft.Colors.RED_700))
+            _mostrar_alerta(page, f"Error: {err}")
             return
 
         tabla_rank.rows = [
@@ -138,7 +145,6 @@ def _tab_topsis(page: ft.Page) -> ft.Control:
             for i, (nombre, c) in enumerate(res.ranking)
         ]
 
-        # Barra horizontal con el closeness ordenado
         import matplotlib.pyplot as plt
         fig, ax = plt.subplots(figsize=(6.4, 0.6 * max(len(res.ranking), 2) + 1))
         nombres_ord = [n for n, _ in res.ranking][::-1]
@@ -155,8 +161,8 @@ def _tab_topsis(page: ft.Page) -> ft.Control:
         page.update()
 
     btn_calcular = ft.FilledButton("Calcular ranking",
-                                    icon=ft.Icons.PLAY_ARROW,
-                                    on_click=ejecutar)
+                                   icon=ft.Icons.PLAY_ARROW,
+                                   on_click=ejecutar)
 
     return ft.Container(
         padding=16,
@@ -171,7 +177,7 @@ def _tab_topsis(page: ft.Page) -> ft.Control:
     )
 
 
-#EOQ + ROP
+# EOQ + ROP
 def _tab_eoq(page: ft.Page) -> ft.Control:
     insumos = mod_eoq.cargar_insumos()
     if not insumos:
@@ -181,14 +187,13 @@ def _tab_eoq(page: ft.Page) -> ft.Control:
                             color=ft.Colors.RED_700),
         )
 
-    # Mapa clave -> insumo, para acceso rápido al cambiar el dropdown
     mapa = {i.clave: i for i in insumos}
 
     dd_insumo = ft.Dropdown(
         label="Insumo",
         value=insumos[0].clave,
         options=[ft.dropdown.Option(key=i.clave,
-                                     text=f"{i.clave} — {i.nombre}")
+                                    text=f"{i.clave} — {i.nombre}")
                  for i in insumos],
         width=320,
     )
@@ -197,8 +202,8 @@ def _tab_eoq(page: ft.Page) -> ft.Control:
                         keyboard_type=ft.KeyboardType.NUMBER)
     tf_S = ft.TextField(label="Costo pedido S ($)", width=140,
                         value="150", keyboard_type=ft.KeyboardType.NUMBER)
-    tf_Hpct = ft.TextField(label="H% del precio",  width=120,
-                            value="0.25", keyboard_type=ft.KeyboardType.NUMBER)
+    tf_Hpct = ft.TextField(label="H% del precio", width=120,
+                           value="0.25", keyboard_type=ft.KeyboardType.NUMBER)
     tf_L = ft.TextField(label="Lead time (días)", width=130,
                         value="7", keyboard_type=ft.KeyboardType.NUMBER)
     tf_SS = ft.TextField(label="Stock seguridad", width=130,
@@ -213,7 +218,6 @@ def _tab_eoq(page: ft.Page) -> ft.Control:
             page.update()
     dd_insumo.on_change = on_insumo_change
 
-    # Resultados
     lbl_eoq = ft.Text("", size=20, weight=ft.FontWeight.BOLD,
                       color=ft.Colors.INDIGO_700)
     lbl_rop = ft.Text("", size=16, color=ft.Colors.INDIGO_700)
@@ -233,8 +237,7 @@ def _tab_eoq(page: ft.Page) -> ft.Control:
             insumo = mapa[dd_insumo.value]
             res = mod_eoq.calcular(insumo, D, S, Hp, L, SS)
         except Exception as err:
-            page.open(ft.SnackBar(content=ft.Text(f"Error: {err}"),
-                                  bgcolor=ft.Colors.RED_700))
+            _mostrar_alerta(page, f"Error: {err}")
             return
 
         lbl_eoq.value = f"EOQ = {res.eoq:,.1f} unidades"
@@ -252,7 +255,6 @@ def _tab_eoq(page: ft.Page) -> ft.Control:
             else ft.Colors.GREEN_700
         )
 
-        # Curva de costo total vs Q
         import matplotlib.pyplot as plt
         fig, ax = plt.subplots(figsize=(6.4, 3.8))
         ax.plot(res.q_curva, res.costo_curva, color="#3F51B5", linewidth=2,
@@ -284,11 +286,155 @@ def _tab_eoq(page: ft.Page) -> ft.Control:
         ]),
     )
 
-#Vista
 
+# Inteligencia Artificial (ML Predictivo + K-Means)
+def _tab_ia(page: ft.Page) -> ft.Control:
+    tf_cant = ft.TextField(label="Cantidad de prendas", width=160, value="2",
+                           keyboard_type=ft.KeyboardType.NUMBER)
+    dd_comp = ft.Dropdown(
+        label="Complejidad de confección",
+        value="2",
+        width=260,
+        options=[
+            ft.dropdown.Option(key="1", text="1 — Básica (ajustes / bastillas)"),
+            ft.dropdown.Option(key="2", text="2 — Media (vestido casual / traje)"),
+            ft.dropdown.Option(key="3", text="3 — Alta (gala / bordado / medida)"),
+        ],
+    )
+    tf_precio = ft.TextField(label="Precio base por prenda ($)", width=180,
+                             value="850", keyboard_type=ft.KeyboardType.NUMBER)
+
+    lbl_pred_dias = ft.Text("", size=20, weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.INDIGO_700)
+    lbl_pred_costo = ft.Text("", size=16, weight=ft.FontWeight.W_600,
+                             color=ft.Colors.INDIGO_700)
+    lbl_riesgo = ft.Text("", size=13, weight=ft.FontWeight.BOLD)
+    lbl_rec = ft.Text("", size=13, color=ft.Colors.BLACK_87)
+    contenedor_graf_pred = ft.Container()
+
+    tabla_clusters = ft.DataTable(
+        columns=[
+            ft.DataColumn(ft.Text("Insumo", weight=ft.FontWeight.BOLD)),
+            ft.DataColumn(ft.Text("Stock / Mín", weight=ft.FontWeight.BOLD)),
+            ft.DataColumn(ft.Text("Clúster IA", weight=ft.FontWeight.BOLD)),
+            ft.DataColumn(ft.Text("Acción recomendada", weight=ft.FontWeight.BOLD)),
+        ],
+        rows=[],
+        border=ft.Border.all(1, ft.Colors.BLACK_12),
+        border_radius=10,
+    )
+    contenedor_graf_km = ft.Container()
+
+    def ejecutar_prediccion(_e=None):
+        try:
+            cant = max(1, int(float(tf_cant.value or 1)))
+            comp = int(dd_comp.value or 2)
+            precio = max(50.0, float(tf_precio.value or 500))
+            res = mod_ia.entrenar_y_predecir_pedido(cant, comp, precio)
+        except Exception as err:
+            _mostrar_alerta(page, f"Error IA: {err}")
+            return
+
+        lbl_pred_dias.value = f"Entrega estimada: {res.dias_estimados:.1f} días"
+        lbl_pred_costo.value = f"Cotización sugerida: ${res.costo_estimado:,.2f}"
+        lbl_riesgo.value = (
+            f"Riesgo: {res.riesgo_retraso}  ·  "
+            f"Pedidos activos: {res.carga_taller_actual}  ·  "
+            f"Precisión R²: {res.r2_modelo:.2f}"
+        )
+        lbl_riesgo.color = (
+            ft.Colors.RED_700 if "ALTO" in res.riesgo_retraso
+            else (ft.Colors.AMBER_800 if "MODERADO" in res.riesgo_retraso else ft.Colors.GREEN_700)
+        )
+        lbl_rec.value = f"Recomendación IA: {res.recomendacion}"
+
+        import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        ax.scatter(res.historial_x, res.historial_y, color="#3F51B5",
+                   label="Histórico taller", s=55, zorder=3)
+        esfuerzo_nuevo = cant * comp
+        ax.scatter([esfuerzo_nuevo], [res.dias_estimados], color="#E53935",
+                   s=110, marker="*", zorder=5, label="Nuevo pedido (IA)")
+        orden = np.argsort(res.historial_x)
+        ax.plot(res.historial_x[orden], res.predicciones_hist[orden],
+                color="#7986CB", linestyle="--", label="Curva aprendida")
+        ax.set_xlabel("Índice de esfuerzo (Cantidad × Complejidad)")
+        ax.set_ylabel("Días de entrega")
+        ax.set_title("Predicción de entrega con Regresión Ridge (IA)")
+        ax.legend(fontsize=8)
+        contenedor_graf_pred.content = fig_to_flet_image(fig, 640, 340)
+        page.update()
+
+    def ejecutar_clustering(_e=None):
+        try:
+            res_km = mod_ia.segmentar_insumos_kmeans(k=3)
+        except Exception as err:
+            _mostrar_alerta(page, f"Error K-Means: {err}")
+            return
+
+        tabla_clusters.rows = [
+            ft.DataRow(cells=[
+                ft.DataCell(ft.Text(it.nombre, size=12)),
+                ft.DataCell(ft.Text(f"{it.stock_actual:.0f} / {it.stock_min:.0f}", size=12)),
+                ft.DataCell(ft.Text(
+                    it.segmento,
+                    size=12,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.RED_700 if "Crítico" in it.segmento
+                    else (ft.Colors.GREEN_700 if "Óptima" in it.segmento else ft.Colors.INDIGO_700),
+                )),
+                ft.DataCell(ft.Text(it.accion_sugerida, size=12)),
+            ])
+            for it in res_km.items
+        ]
+
+        import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        colores_c = ["#E53935", "#43A047", "#3F51B5"]
+        for c in range(len(res_km.centroides)):
+            mask = res_km.etiquetas == c
+            if np.any(mask):
+                ax.scatter(res_km.puntos_norm[mask, 0], res_km.puntos_norm[mask, 1],
+                           s=65, color=colores_c[c % 3], label=f"Grupo {c+1}")
+        ax.scatter(res_km.centroides[:, 0], res_km.centroides[:, 1],
+                   marker="X", s=140, color="#111111", label="Centroides IA")
+        ax.set_xlabel("Cobertura de stock (normalizada)")
+        ax.set_ylabel("Precio unitario (normalizado)")
+        ax.set_title("Segmentación inteligente de inventario (K-Means)")
+        ax.legend(fontsize=8)
+        contenedor_graf_km.content = fig_to_flet_image(fig, 640, 340)
+        page.update()
+
+    btn_pred = ft.FilledButton("Predecir pedido (IA)", icon=ft.Icons.AUTO_AWESOME,
+                               on_click=ejecutar_prediccion)
+    btn_km = ft.FilledButton("Segmentar inventario (K-Means)", icon=ft.Icons.HUB,
+                             on_click=ejecutar_clustering)
+
+    return ft.Container(
+        padding=16,
+        content=ft.Column(spacing=14, scroll=ft.ScrollMode.AUTO, controls=[
+            ft.Text("1. Predicción de tiempos y cotización (Regresión Ridge)",
+                    size=15, weight=ft.FontWeight.BOLD, color=ft.Colors.INDIGO_700),
+            ft.Row(controls=[tf_cant, dd_comp, tf_precio, btn_pred],
+                   wrap=True, spacing=10),
+            ft.Row(controls=[lbl_pred_dias, lbl_pred_costo], spacing=28),
+            lbl_riesgo,
+            lbl_rec,
+            contenedor_graf_pred,
+            ft.Divider(),
+            ft.Text("2. Clasificación inteligente de insumos (K-Means Clustering)",
+                    size=15, weight=ft.FontWeight.BOLD, color=ft.Colors.INDIGO_700),
+            btn_km,
+            tabla_clusters,
+            contenedor_graf_km,
+        ]),
+    )
+
+
+# Vista
 def vista_decisiones(page: ft.Page, usuario: dict) -> ft.Control:
     tabs = ft.Tabs(
-        length=3,
+        length=4,
         selected_index=0,
         animation_duration=250,
         expand=True,
@@ -300,6 +446,7 @@ def vista_decisiones(page: ft.Page, usuario: dict) -> ft.Control:
                         ft.Tab(label="Pearson", icon=ft.Icons.TRENDING_UP),
                         ft.Tab(label="TOPSIS", icon=ft.Icons.LEADERBOARD),
                         ft.Tab(label="EOQ · ROP", icon=ft.Icons.INVENTORY_2),
+                        ft.Tab(label="Asistente IA", icon=ft.Icons.PSYCHOLOGY),
                     ],
                 ),
                 ft.TabBarView(
@@ -308,6 +455,7 @@ def vista_decisiones(page: ft.Page, usuario: dict) -> ft.Control:
                         _tab_pearson(page),
                         _tab_topsis(page),
                         _tab_eoq(page),
+                        _tab_ia(page),
                     ],
                 ),
             ],
